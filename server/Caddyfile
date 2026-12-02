@@ -1,0 +1,9 @@
+{$MATRIX_DOMAIN} {
+  reverse_proxy synapse:8008
+}
+{$NFT_DOMAIN} {
+  reverse_proxy nft-service:3000
+}
+{$LIVEKIT_DOMAIN} {
+  reverse_proxy livekit:7880
+}

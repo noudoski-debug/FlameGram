@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: synapse
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse"]
+      interval: 10s
+  synapse:
+    image: matrixdotorg/synapse:v1.145.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./synapse:/data
+    environment:
+      SYNAPSE_SERVER_NAME: ${MATRIX_DOMAIN}
+      SYNAPSE_REPORT_STATS: "no"
+  livekit:
+    image: livekit/livekit-server:v1.9.9
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+  nft-service:
+    image: ghcr.io/${GHCR_OWNER}/mymessenger-nft:latest
+    build:
+      context: ../nft-service
+    restart: unless-stopped
+    environment:
+      MATRIX_HOMESERVER: http://synapse:8008
+      DATA_DIR: /data
+    volumes:
+      - nft_data:/data
+    depends_on:
+      - synapse
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MATRIX_DOMAIN: ${MATRIX_DOMAIN}
+      NFT_DOMAIN: ${NFT_DOMAIN}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - synapse
+      - nft-service
+volumes:
+  postgres_data:
+  nft_data:
+  caddy_data:
+  caddy_config:
