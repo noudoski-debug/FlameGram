@@ -1,0 +1,10 @@
+nft-service/node_modules/
+nft-service/dist/
+nft-service/data/
+server/.env
+server/synapse/
+server/livekit.yaml
+client/.dart_tool/
+client/build/
+client/android/key.properties
+client/android/app/*.keystore
